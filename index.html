@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Seedance 2.0 — Video Playground</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #09090b;
+    color: #e0e0e4;
+    padding: 24px;
+    min-height: 100vh;
+  }
+  .container { max-width: 860px; margin: 0 auto; }
+
+  .header { margin-bottom: 28px; }
+  .header h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; }
+  .header .sub { font-size: 13px; color: #555; margin-top: 4px; }
+
+  .card {
+    background: #111114;
+    border: 1px solid #1c1c22;
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 14px;
+  }
+
+  label {
+    display: block;
+    font-size: 11px;
+    color: #666;
+    margin-bottom: 5px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+  }
+  input[type="password"], textarea, select {
+    width: 100%;
+    background: #09090b;
+    border: 1px solid #1c1c22;
+    border-radius: 10px;
+    padding: 10px 12px;
+    color: #e0e0e4;
+    font-size: 14px;
+    font-family: inherit;
+    transition: border-color 0.15s;
+  }
+  input:focus, textarea:focus, select:focus { outline: none; border-color: #e05030; }
+  textarea { resize: vertical; min-height: 80px; }
+  select {
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg width='10' height='6' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23555'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+  }
+  .hint { font-size: 11px; color: #3a3a40; margin-top: 4px; }
+
+  .row { display: flex; gap: 12px; margin-bottom: 12px; }
+  .row > div { flex: 1; }
+
+  /* Tier toggle */
+  .tier-toggle {
+    display: flex;
+    gap: 4px;
+    background: #09090b;
+    border: 1px solid #1c1c22;
+    border-radius: 10px;
+    padding: 3px;
+    margin-bottom: 12px;
+  }
+  .tier-btn {
+    flex: 1;
+    background: transparent;
+    color: #666;
+    border: none;
+    padding: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border-radius: 8px;
+    font-family: inherit;
+    transition: all 0.15s;
+  }
+  .tier-btn.active { background: #1c1c22; color: #e0e0e4; }
+  .tier-btn:hover:not(.active) { color: #999; }
+
+  /* Upload zone */
+  .upload-zone {
+    border: 2px dashed #1c1c22;
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s;
+    color: #555;
+    font-size: 13px;
+    margin-bottom: 12px;
+  }
+  .upload-zone:hover, .upload-zone.dragover {
+    border-color: #e05030;
+    color: #999;
+  }
+  .upload-zone input { display: none; }
+
+  .preview-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .preview-thumb {
+    position: relative;
+    width: 80px;
+    height: 80px;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid #1c1c22;
+    flex-shrink: 0;
+  }
+  .preview-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .preview-thumb .rm {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.7);
+    color: #fff;
+    border: none;
+    font-size: 13px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+  .preview-thumb .rm:hover { background: #e05030; }
+
+  /* Button */
+  .gen-btn {
+    width: 100%;
+    background: #e05030;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 13px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s;
+    margin-top: 8px;
+  }
+  .gen-btn:hover:not(:disabled) { background: #c84428; }
+  .gen-btn:disabled { background: #1c1c22; color: #555; cursor: not-allowed; }
+
+  .status { font-size: 13px; color: #555; margin-top: 10px; min-height: 18px; }
+  .status.error { color: #e05030; }
+
+  /* Video results grid */
+  .results { margin-top: 20px; }
+  .results-title {
+    font-size: 12px;
+    color: #444;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+  .video-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 12px;
+  }
+  .video-card {
+    background: #111114;
+    border: 1px solid #1c1c22;
+    border-radius: 12px;
+    overflow: hidden;
+    transition: border-color 0.15s;
+  }
+  .video-card:hover { border-color: #2a2a32; }
+  .video-card video {
+    width: 100%;
+    display: block;
+    border-radius: 11px 11px 0 0;
+    max-height: 200px;
+    object-fit: cover;
+    background: #000;
+  }
+  .video-card .meta {
+    padding: 10px 12px;
+  }
+  .video-card .meta .prompt-text {
+    font-size: 12px;
+    color: #888;
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .video-card .meta .actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 8px;
+  }
+  .video-card .meta .actions a {
+    font-size: 11px;
+    color: #e05030;
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .video-card .meta .actions a:hover { text-decoration: underline; }
+  .video-card .meta .tag {
+    display: inline-block;
+    font-size: 10px;
+    color: #555;
+    background: #1c1c22;
+    padding: 2px 7px;
+    border-radius: 4px;
+    margin-top: 6px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>🎬 Seedance 2.0 — Video Playground</h1>
+    <div class="sub">Image-to-video генерация через fal.ai API · ByteDance</div>
+  </div>
+
+  <!-- API Key -->
+  <div class="card">
+    <label>FAL API Key</label>
+    <input type="password" id="apiKey" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx:xxxxxxxx...">
+    <div class="hint">Ключ хранится только в памяти этой вкладки</div>
+  </div>
+
+  <!-- Main form -->
+  <div class="card">
+    <!-- Tier -->
+    <label>Tier</label>
+    <div class="tier-toggle">
+      <button class="tier-btn" data-tier="fast" onclick="setTier('fast')">⚡ Fast (~$0.24/сек)</button>
+      <button class="tier-btn active" data-tier="standard" onclick="setTier('standard')">✦ Standard (~$0.30/сек)</button>
+    </div>
+
+    <!-- Upload -->
+    <label>Исходное изображение</label>
+    <div class="upload-zone" id="uploadZone">
+      <div>📎 Перетащи фото или кликни для выбора</div>
+      <div style="font-size:11px;margin-top:3px;color:#3a3a40">JPG, PNG, WebP · до 30 МБ</div>
+      <input type="file" id="fileInput" accept="image/*">
+    </div>
+    <div class="preview-row" id="previewRow" style="display:none;"></div>
+
+    <!-- Prompt -->
+    <label>Prompt (описание движения)</label>
+    <textarea id="prompt" placeholder="The cat slowly turns its head and blinks, fur ruffling in a gentle breeze. Smooth camera dolly forward."></textarea>
+
+    <!-- Settings -->
+    <div class="row" style="margin-top:12px;">
+      <div>
+        <label>Длительность</label>
+        <select id="duration">
+          <option value="auto" selected>auto</option>
+          <option value="4">4 сек</option>
+          <option value="5">5 сек</option>
+          <option value="8">8 сек</option>
+          <option value="10">10 сек</option>
+          <option value="12">12 сек</option>
+          <option value="15">15 сек</option>
+        </select>
+      </div>
+      <div>
+        <label>Разрешение</label>
+        <select id="resolution">
+          <option value="480p">480p (быстрее)</option>
+          <option value="720p" selected>720p</option>
+        </select>
+      </div>
+      <div>
+        <label>Aspect Ratio</label>
+        <select id="aspectRatio">
+          <option value="auto" selected>auto (из фото)</option>
+          <option value="16:9">16:9</option>
+          <option value="9:16">9:16</option>
+          <option value="1:1">1:1</option>
+          <option value="4:3">4:3</option>
+          <option value="3:4">3:4</option>
+          <option value="21:9">21:9</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label>Аудио</label>
+        <select id="generateAudio">
+          <option value="true" selected>Генерировать аудио</option>
+          <option value="false">Без аудио</option>
+        </select>
+      </div>
+      <div>
+        <label>Seed (опционально)</label>
+        <input type="password" id="seed" placeholder="Оставь пустым для случайного" style="font-size:13px;">
+      </div>
+    </div>
+
+    <button class="gen-btn" id="genBtn">Сгенерировать видео</button>
+    <div class="status" id="status"></div>
+  </div>
+
+  <!-- Results -->
+  <div class="results" id="resultsSection" style="display:none;">
+    <div class="results-title">Результаты</div>
+    <div class="video-grid" id="videoGrid"></div>
+  </div>
+</div>
+
+<script>
+  // State
+  let currentTier = 'standard';
+  let uploadedImage = null; // { dataUrl, name }
+
+  const apiKeyInput = document.getElementById('apiKey');
+  const uploadZone = document.getElementById('uploadZone');
+  const fileInput = document.getElementById('fileInput');
+  const previewRow = document.getElementById('previewRow');
+  const promptInput = document.getElementById('prompt');
+  const genBtn = document.getElementById('genBtn');
+  const statusEl = document.getElementById('status');
+  const videoGrid = document.getElementById('videoGrid');
+  const resultsSection = document.getElementById('resultsSection');
+
+  // Tier
+  function setTier(tier) {
+    currentTier = tier;
+    document.querySelectorAll('.tier-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.tier === tier);
+    });
+    // Standard supports 1080p, fast does not
+    const resSelect = document.getElementById('resolution');
+    const has1080 = resSelect.querySelector('option[value="1080p"]');
+    if (tier === 'standard' && !has1080) {
+      const opt = document.createElement('option');
+      opt.value = '1080p';
+      opt.textContent = '1080p (standard only)';
+      resSelect.appendChild(opt);
+    } else if (tier === 'fast' && has1080) {
+      if (resSelect.value === '1080p') resSelect.value = '720p';
+      has1080.remove();
+    }
+  }
+
+  // Upload
+  uploadZone.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', e => handleFile(e.target.files[0]));
+  uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+  uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+  uploadZone.addEventListener('drop', e => {
+    e.preventDefault();
+    uploadZone.classList.remove('dragover');
+    const file = Array.from(e.dataTransfer.files).find(f => f.type.startsWith('image/'));
+    if (file) handleFile(file);
+  });
+
+  async function handleFile(file) {
+    if (!file) return;
+    const dataUrl = await readFile(file);
+    uploadedImage = { dataUrl, name: file.name };
+    fileInput.value = '';
+    renderPreview();
+  }
+
+  function readFile(file) {
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(r.result);
+      r.onerror = reject;
+      r.readAsDataURL(file);
+    });
+  }
+
+  function renderPreview() {
+    if (!uploadedImage) {
+      previewRow.style.display = 'none';
+      previewRow.innerHTML = '';
+      return;
+    }
+    previewRow.style.display = 'flex';
+    previewRow.innerHTML = '';
+    const div = document.createElement('div');
+    div.className = 'preview-thumb';
+    const img = document.createElement('img');
+    img.src = uploadedImage.dataUrl;
+    div.appendChild(img);
+    const rm = document.createElement('button');
+    rm.className = 'rm';
+    rm.textContent = '×';
+    rm.onclick = () => { uploadedImage = null; renderPreview(); };
+    div.appendChild(rm);
+    previewRow.appendChild(div);
+  }
+
+  // Generate
+  genBtn.addEventListener('click', generate);
+  promptInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) generate();
+  });
+
+  async function generate() {
+    const apiKey = apiKeyInput.value.trim();
+    const prompt = promptInput.value.trim();
+
+    if (!apiKey) { setStatus('Введи API-ключ', true); return; }
+    if (!uploadedImage) { setStatus('Загрузи исходное изображение', true); return; }
+    if (!prompt) { setStatus('Введи prompt', true); return; }
+
+    genBtn.disabled = true;
+    setStatus('Отправляю запрос...');
+
+    const tierPrefix = currentTier === 'fast' ? 'fast/' : '';
+    const endpoint = `bytedance/seedance-2.0/${tierPrefix}image-to-video`;
+
+    const payload = {
+      prompt,
+      image_url: uploadedImage.dataUrl,
+      resolution: document.getElementById('resolution').value,
+      duration: document.getElementById('duration').value,
+      aspect_ratio: document.getElementById('aspectRatio').value,
+      generate_audio: document.getElementById('generateAudio').value === 'true',
+    };
+
+    const seedVal = document.getElementById('seed').value.trim();
+    if (seedVal && !isNaN(Number(seedVal))) {
+      payload.seed = Number(seedVal);
+    }
+
+    try {
+      // Submit to queue
+      const submitRes = await fetch(`https://queue.fal.run/${endpoint}`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Key ${apiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(payload)
+      });
+
+      if (!submitRes.ok) {
+        const errText = await submitRes.text();
+        throw new Error(`${submitRes.status}: ${errText}`);
+      }
+
+      const submitData = await submitRes.json();
+      const statusUrl = submitData.status_url;
+      const responseUrl = submitData.response_url;
+      setStatus(`В очереди (${submitData.request_id.slice(0, 8)}...)`);
+
+      // Poll status
+      let attempts = 0;
+      while (attempts < 300) { // video can take a while
+        await new Promise(r => setTimeout(r, 2000));
+        const sRes = await fetch(statusUrl, {
+          headers: { 'Authorization': `Key ${apiKey}` }
+        });
+        const sData = await sRes.json();
+
+        if (sData.status === 'COMPLETED') {
+          setStatus('Готово, загружаю видео...');
+          break;
+        } else if (sData.status === 'IN_PROGRESS') {
+          setStatus('Генерирую видео... 🎬');
+        } else if (sData.status === 'IN_QUEUE') {
+          setStatus(`В очереди (позиция ${sData.queue_position ?? '?'})`);
+        } else if (sData.status === 'FAILED') {
+          throw new Error('Генерация не удалась: ' + JSON.stringify(sData));
+        }
+        attempts++;
+      }
+
+      // Fetch result
+      const resultRes = await fetch(responseUrl, {
+        headers: { 'Authorization': `Key ${apiKey}` }
+      });
+      const resultData = await resultRes.json();
+
+      if (!resultData.video || !resultData.video.url) {
+        throw new Error('В ответе нет видео: ' + JSON.stringify(resultData));
+      }
+
+      addVideoCard(resultData.video, prompt, resultData.seed);
+      setStatus('✓ Готово!');
+    } catch (err) {
+      console.error(err);
+      setStatus('Ошибка: ' + err.message, true);
+    } finally {
+      genBtn.disabled = false;
+    }
+  }
+
+  function addVideoCard(video, prompt, seed) {
+    resultsSection.style.display = 'block';
+
+    const card = document.createElement('div');
+    card.className = 'video-card';
+
+    const vid = document.createElement('video');
+    vid.src = video.url;
+    vid.controls = true;
+    vid.preload = 'metadata';
+    vid.muted = false;
+    card.appendChild(vid);
+
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+
+    const pt = document.createElement('div');
+    pt.className = 'prompt-text';
+    pt.textContent = prompt;
+    meta.appendChild(pt);
+
+    if (seed != null) {
+      const tag = document.createElement('span');
+      tag.className = 'tag';
+      tag.textContent = `seed: ${seed}`;
+      meta.appendChild(tag);
+    }
+
+    const actions = document.createElement('div');
+    actions.className = 'actions';
+    const dl = document.createElement('a');
+    dl.href = video.url;
+    dl.target = '_blank';
+    dl.textContent = '↗ Открыть';
+    actions.appendChild(dl);
+
+    const dlLink = document.createElement('a');
+    dlLink.href = video.url;
+    dlLink.download = video.file_name || 'seedance_output.mp4';
+    dlLink.textContent = '⬇ Скачать';
+    actions.appendChild(dlLink);
+
+    meta.appendChild(actions);
+    card.appendChild(meta);
+
+    videoGrid.prepend(card);
+  }
+
+  function setStatus(msg, isError = false) {
+    statusEl.textContent = msg;
+    statusEl.className = 'status' + (isError ? ' error' : '');
+  }
+</script>
+</body>
+</html>
